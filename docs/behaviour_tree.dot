@@ -1,0 +1,21 @@
+digraph BT {
+  graph [bgcolor="#0f1117", rankdir=TB, pad=0.5, nodesep=0.35, ranksep=0.55, fontname="DejaVu Sans", fontcolor="#e6e8eb", label="R2 Brain — behaviour tree (py_trees, ticked 20× per second)", labelloc=t, fontsize=26];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=16, color="#3a3f4b", fillcolor="#1b1f27", fontcolor="#e6e8eb", penwidth=2, margin="0.25,0.12"];
+  edge [color="#5b6270", penwidth=2, arrowsize=0.7];
+  root   [label="?  Root\nSelector · re-checked every tick", fillcolor="#26303f", color="#6ea8fe"];
+  estop  [label="EmergencyStop\nE-stop or H7 link lost > 200 ms", fillcolor="#3a1d1f", color="#f87171"];
+  gate   [label="→  MissionGate\nSequence · no memory", fillcolor="#26303f", color="#6ea8fe"];
+  idle   [label="Idle\nwait for operator", fillcolor="#1b1f27"];
+  guard  [label="Operator 'start'?", shape=ellipse, fillcolor="#2a2a1b", color="#facc15"];
+  run    [label="→  MissionRunning\nSequence · remembers progress", fillcolor="#26303f", color="#6ea8fe"];
+  mff    [label="Meihua Forest\ncollect KFS", fillcolor="#15301f", color="#4ade80"];
+  mc     [label="Middle crossing", fillcolor="#15301f", color="#4ade80"];
+  arena  [label="?  Arena\nSelector", fillcolor="#26303f", color="#6ea8fe"];
+  def    [label="Defense branch", fillcolor="#15301f", color="#4ade80"];
+  att    [label="Attack branch\nplace the best KFS next", fillcolor="#15301f", color="#4ade80"];
+  root -> estop; root -> gate; root -> idle;
+  gate -> guard; gate -> run;
+  run -> mff; run -> mc; run -> arena;
+  arena -> def; arena -> att;
+  {rank=same; estop; gate; idle}
+}
