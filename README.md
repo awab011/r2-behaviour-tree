@@ -3,19 +3,18 @@
 > **Every tick, one question: what's the smartest thing the robot can do _right now_?**
 
 A [`py_trees`](https://github.com/splintered-reality/py_trees) behaviour tree that plans
-the full match for **R2**, UTM Robotics Club's autonomous robot at
+the full match for **R2**, the autonomous robot I built software for at
 **ABU Robocon 2026 "Kung Fu Quest" (Hong Kong)**: collect Kung Fu Scrolls (KFS) in the
 Meihua Forest, cross the field, then decide where to place each KFS on the
 Tic-Tac-Toe rack.
 
 ![Behaviour tree](docs/behaviour_tree.png)
 
-<!-- TODO: add docs/dashboard.png (the r2_brain web dashboard) -->
 ![Live dashboard](docs/dashboard.png)
 
 > **Status:** built and tested in simulation, but **not used at the competition**.
-> For the final robot the team kept mission logic on the STM32 H7, and `r2_brain` was
-> left as a subscriber that drives nothing. See [Why it was dropped](#why-it-was-dropped).
+> For the final robot, mission logic stayed on the STM32 H7. See
+> [Why it was dropped](#why-it-was-dropped).
 
 ---
 
@@ -27,7 +26,7 @@ Root (Selector, no memory)              re-evaluated every tick
  ├─ MissionGate (Sequence, no memory)
  │   ├─ MissionActiveGuard              operator sent 'start' on /r2/mission/cmd
  │   └─ MissionRunning (Sequence, memory)
- │       ├─ MFF      Meihua Forest: pick up KFS along a planned path
+ │       ├─ MFF      Meihua Forest: plan and send the KFS pickup path
  │       ├─ MC       middle crossing
  │       └─ Arena (Selector)
  │           ├─ DefenseBranch
@@ -61,7 +60,7 @@ Design choices:
 | `topics.py` | All topic names, blackboard keys and constants in one place |
 | `dashboard.py` | Terminal dashboard (`rich`) |
 | `web_dashboard.py` | Browser dashboard (stdlib HTTP server, no extra deps) |
-| `tester.py` | Runs the tree with scripted scenarios, **no ROS or robot needed** |
+| `tester.py` | Runs the tree on scripted scenarios, **no ROS or robot needed** |
 
 `src/r2_msgs` holds the `ArenaStatus` / `KfsSlot` messages the tree consumes.
 
@@ -72,13 +71,23 @@ The tester stubs out ROS, so this runs on any laptop:
 ```bash
 pip install py_trees rich
 cd src/r2_brain
-python -m r2_brain.tester --list                 # see scenarios
-python -m r2_brain.tester --scenario attack_basic
-python -m r2_brain.tester --web-only             # open http://localhost:8080
+python -m r2_brain.tester --list                  # see scenarios
+python -m r2_brain.tester --scenario attack_basic # terminal dashboard
+python -m r2_brain.tester --web-only              # browser: http://localhost:8080
+python -m r2_brain.tester --full-mission          # Forest -> crossing -> Arena
 ```
 
-Scenarios include `attack_basic`, `r1_collaboration`, `opp_blocking`, `defense_flow`
-and `win_diagonal`.
+Scenarios: `attack_basic`, `r1_collaboration`, `opp_blocking`, `defense_flow`,
+`win_diagonal`. They start in the Arena; `--full-mission` runs the Forest and crossing
+phases first (the Forest phase needs a manual grid, otherwise it fails after 10 s).
+
+## Tests
+
+```bash
+cd src/r2_brain
+pip install pytest
+python -m pytest test/test_scenarios.py -q   # ~20 s, runs real scenarios headless
+```
 
 ## Run on ROS 2
 
@@ -95,12 +104,13 @@ ros2 topic pub --once /r2/mission/cmd std_msgs/String "data: start"
 | Direction | Topic | Type |
 |---|---|---|
 | in | `/r2/pose` | `geometry_msgs/PoseStamped` |
-| in | `/r2/forest/confirmed_grid` | `std_msgs/String` (JSON), from the fusion node |
+| in | `/r2/forest/confirmed_grid`, `/r2/forest/manual_grid` | `std_msgs/String` (JSON) |
 | in | `/r2/arena/status` | `r2_msgs/ArenaStatus`, from the fusion node |
 | in | `/r1/status`, `/r2/h7_state`, `/r2/inventory`, `/r2/arena/mode` | `std_msgs/String` (JSON) |
 | in | `/r2/estop` | `std_msgs/Bool` |
 | in | `/r2/mission/cmd` | `std_msgs/String`: `start` / `stop` / `retry` |
 | out | `/r2/cmd/high_level` | `std_msgs/String` (JSON command) |
+| out | `/r2_path` | `r2_navigation/R2Path` (only when `r2_navigation` is installed) |
 | out | `/r2/brain/snapshot` | `std_msgs/String` (JSON, for dashboards) |
 
 Perception that feeds this tree lives in
@@ -108,26 +118,19 @@ Perception that feeds this tree lives in
 
 ## Why it was dropped
 
-<!-- TODO: write 2-3 lines in your own words. For example: time left before shipping,
-     risk of a new layer between perception and motors, H7 state machine already
-     covering the match flow, H7 command parser not finished. -->
+<!-- TODO: write 2-3 lines in your own words -->
 
----
+## Known limitations
+
+- Forest and crossing phases finish on a timeout, because the H7 telemetry frame
+  (`/r2/h7_state`) and the H7 parser for `/r2/cmd/high_level` were never finished.
+- Publishing the forest path needs the `r2_navigation` message package, which is not in
+  this repo. Without it the plan is computed and logged but not sent.
 
 ## TODO
 
 - [ ] Write the **Why it was dropped** section
-- [ ] Add `docs/dashboard.png` (screenshot of `--web-only`)
-- [ ] `phases.py` imports `r2_navigation` (`R2Path`, `R2Step`), which is not in this repo.
-      It is optional (the import is guarded), but document or include it
-- [ ] `/r2/h7_state` telemetry frame and the H7-side parser for `/r2/cmd/high_level`
-      were never finished (CAN IDs `0x110`–`0x11F`)
-- [ ] Unit tests for the tree itself (tester scenarios could become pytest cases)
-- [ ] Choose a license, add `LICENSE`, and fill in `license` in `package.xml` / `setup.py`
-- [ ] Decide how much of the attack/defense priority logic to publish
-- [ ] Confirm with UTMRBC that this code can be published
 
-## Credits
+## License
 
-Built by **Awab Ismail** (Programming Head, UTMRBC 2025–2026) with the UTM Robocon team.
-Behaviour trees with [py_trees](https://github.com/splintered-reality/py_trees).
+[MIT](LICENSE) © 2026 Awab Ismail

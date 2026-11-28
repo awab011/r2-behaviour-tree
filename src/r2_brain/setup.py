@@ -13,10 +13,10 @@ setup(
     ],
     install_requires=['setuptools', 'py_trees', 'py_trees_ros', 'rich'],
     zip_safe=True,
-    maintainer='awabelgubshawi',
+    maintainer='Awab Ismail',
     maintainer_email='awab011@hotmail.com',
     description='R2 mission behaviour tree (py_trees) for ABU Robocon 2026 — Kung Fu Quest.',
-    license='TODO: License declaration',
+    license='MIT',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [

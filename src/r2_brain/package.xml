@@ -4,8 +4,8 @@
   <name>r2_brain</name>
   <version>0.0.0</version>
   <description>R2 mission behaviour tree (py_trees) for ABU Robocon 2026 — Kung Fu Quest.</description>
-  <maintainer email="awab011@hotmail.com">awabelgubshawi</maintainer>
-  <license>TODO: License declaration</license>
+  <maintainer email="awab011@hotmail.com">Awab Ismail</maintainer>
+  <license>MIT</license>
 
   <depend>rclpy</depend>
   <depend>std_msgs</depend>

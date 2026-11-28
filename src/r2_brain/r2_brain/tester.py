@@ -254,8 +254,13 @@ SCENARIOS = {
 class Tester:
 
     def __init__(self, scenario: Scenario, dashboard=True, tick_hz: float = 15.0,
-                 sim_place_delay_s: float = 1.7, web_port: int = 0):
+                 sim_place_delay_s: float = 1.7, web_port: int = 0,
+                 full_mission: bool = False):
         self._scenario = scenario
+        # Scenarios script the arena. By default the tree starts there; with
+        # full_mission the Forest (MFF) and crossing (MC) phases run first, and
+        # MFF needs a manual grid on the blackboard or it fails after 10 s.
+        self._full_mission = full_mission
         self._tick_dt = 1.0 / tick_hz
         self._dashboard = dashboard
         self._web_port = web_port
@@ -279,11 +284,10 @@ class Tester:
     # ── tree assembly (mirror parent.py but minus ROS subs) ─────────────────
     def _build_tree(self) -> py_trees.trees.BehaviourTree:
         mission = py_trees.composites.Sequence('MissionRunning', memory=True)
-        mission.add_children([
-            build_mff_subtree(self._node),
-            build_mc_subtree(self._node),
-            build_arena_subtree(self._node),
-        ])
+        phases = [build_arena_subtree(self._node)]
+        if self._full_mission:
+            phases = [build_mff_subtree(self._node), build_mc_subtree(self._node)] + phases
+        mission.add_children(phases)
         idle = py_trees.behaviours.Success(name='Idle')
         root = py_trees.composites.Selector('Root', memory=False)
         root.add_children([EmergencyStop(self._node), mission, idle])
@@ -467,6 +471,8 @@ def main(argv=None):
                         help='also serve an HTML dashboard on PORT (default 8080)')
     parser.add_argument('--web-only', action='store_true',
                         help='shorthand for --web --no-dashboard (just the browser UI)')
+    parser.add_argument('--full-mission', action='store_true',
+                        help='run Forest -> crossing -> Arena instead of starting in the Arena')
     parser.add_argument('--tick-hz', type=float, default=15.0)
     parser.add_argument('--sim-place-delay', type=float, default=1.7,
                         help='seconds before a PLACE_KFS command shows up in the simulated rack')
@@ -496,7 +502,8 @@ def main(argv=None):
                dashboard=not args.no_dashboard,
                tick_hz=args.tick_hz,
                sim_place_delay_s=args.sim_place_delay,
-               web_port=args.web).run()
+               web_port=args.web,
+               full_mission=args.full_mission).run()
 
 
 if __name__ == '__main__':
